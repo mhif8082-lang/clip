@@ -1,0 +1,353 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.uid == userId;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalNumber(data, key, minVal, maxVal) {
+      return !(key in data) || ((data[key] is int || data[key] is float) && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isValidStyleMap(s) {
+      return s is map
+        && s.keys().hasAll([
+          'fontFamily', 'fontSize', 'bold', 'uppercase',
+          'textColor', 'highlightColor', 'outlineColor',
+          'outlineWidth', 'boxOpacity', 'position', 'maxWordsPerLine'
+        ])
+        && s.keys().hasOnly([
+          'fontFamily', 'fontSize', 'bold', 'uppercase',
+          'textColor', 'highlightColor', 'outlineColor',
+          'outlineWidth', 'boxOpacity', 'position', 'maxWordsPerLine'
+        ])
+        && s.fontFamily is string && s.fontFamily.size() >= 1 && s.fontFamily.size() <= 80
+        && s.fontSize is int && s.fontSize >= 20 && s.fontSize <= 120
+        && s.bold is bool
+        && s.uppercase is bool
+        && isHexColor(s.textColor)
+        && isHexColor(s.highlightColor)
+        && isHexColor(s.outlineColor)
+        && (s.outlineWidth is int || s.outlineWidth is float) && s.outlineWidth >= 0 && s.outlineWidth <= 12
+        && (s.boxOpacity is int || s.boxOpacity is float) && s.boxOpacity >= 0 && s.boxOpacity <= 1
+        && s.position in ['lower', 'center', 'upper']
+        && s.maxWordsPerLine is int && s.maxWordsPerLine >= 1 && s.maxWordsPerLine <= 12;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidProject(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'sourceType', 'sourceRef',
+          'durationSec', 'width', 'height',
+          'sourceLanguageCode', 'sourceLanguageName',
+          'targetLanguageCode', 'targetLanguageName',
+          'status', 'summary', 'clipCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'sourceType', 'sourceRef',
+          'channelName', 'thumbnailUrl',
+          'durationSec', 'width', 'height',
+          'sourceLanguageCode', 'sourceLanguageName',
+          'targetLanguageCode', 'targetLanguageName',
+          'status', 'summary', 'clipCount',
+          'mediaId', 'transcriptText', 'errorMessage',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.sourceType in ['youtube', 'upload']
+        && data.sourceRef is string && data.sourceRef.size() >= 1 && data.sourceRef.size() <= 1000
+        && isOptionalString(data, 'channelName', 160)
+        && isOptionalString(data, 'thumbnailUrl', 150000)
+        && (data.durationSec is int || data.durationSec is float) && data.durationSec >= 0 && data.durationSec <= 86400
+        && data.width is int && data.width >= 0 && data.width <= 10000
+        && data.height is int && data.height >= 0 && data.height <= 10000
+        && data.sourceLanguageCode is string && data.sourceLanguageCode.size() >= 1 && data.sourceLanguageCode.size() <= 16
+        && data.sourceLanguageName is string && data.sourceLanguageName.size() >= 1 && data.sourceLanguageName.size() <= 80
+        && data.targetLanguageCode is string && data.targetLanguageCode.size() >= 1 && data.targetLanguageCode.size() <= 16
+        && data.targetLanguageName is string && data.targetLanguageName.size() >= 1 && data.targetLanguageName.size() <= 80
+        && data.status in ['draft', 'analyzing', 'ready', 'error']
+        && data.summary is string && data.summary.size() <= 2000
+        && data.clipCount is int && data.clipCount >= 0 && data.clipCount <= 100
+        && isOptionalString(data, 'mediaId', 128)
+        && isOptionalString(data, 'transcriptText', 250000)
+        && isOptionalString(data, 'errorMessage', 1000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClip(data, userId, projectId) {
+      return data.keys().hasAll([
+          'ownerId', 'projectId', 'orderIndex', 'title',
+          'hookLine', 'hookCategory', 'rationale',
+          'startTime', 'endTime', 'duration',
+          'framingMode', 'panX', 'captionMode',
+          'cues', 'description', 'hashtags',
+          'renderStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'projectId', 'orderIndex', 'title',
+          'hookLine', 'hookCategory', 'rationale',
+          'startTime', 'endTime', 'duration',
+          'framingMode', 'panX', 'captionMode',
+          'translatedLanguageCode', 'translatedLanguageName',
+          'presetId', 'styleSnapshot',
+          'cues', 'description', 'hashtags',
+          'renderStatus', 'latestRenderJobId', 'latestRenderFile',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.projectId == projectId
+        && isValidId(data.projectId)
+        && data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 200
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.hookLine is string && data.hookLine.size() <= 300
+        && data.hookCategory in ['Story', 'Insight', 'Contrarian', 'How-To', 'Highlight']
+        && data.rationale is string && data.rationale.size() <= 1000
+        && (data.startTime is int || data.startTime is float) && data.startTime >= 0 && data.startTime <= 86400
+        && (data.endTime is int || data.endTime is float) && data.endTime > data.startTime && data.endTime <= 86400
+        && (data.duration is int || data.duration is float) && data.duration > 0 && data.duration <= 600
+        && data.framingMode in ['center', 'blur_bg', 'pan']
+        && (data.panX is int || data.panX is float) && data.panX >= -1 && data.panX <= 1
+        && data.captionMode in ['translated', 'original', 'dual']
+        && isOptionalString(data, 'translatedLanguageCode', 16)
+        && isOptionalString(data, 'translatedLanguageName', 80)
+        && isOptionalString(data, 'presetId', 128)
+        && (!('styleSnapshot' in data) || isValidStyleMap(data.styleSnapshot))
+        && data.cues is list && data.cues.size() <= 250 && (data.cues.size() == 0 || data.cues[0] is map)
+        && data.description is string && data.description.size() <= 2000
+        && data.hashtags is list && data.hashtags.size() <= 20 && (data.hashtags.size() == 0 || data.hashtags[0] is string)
+        && data.renderStatus in ['idle', 'queued', 'rendering', 'completed', 'failed']
+        && isOptionalString(data, 'latestRenderJobId', 128)
+        && isOptionalString(data, 'latestRenderFile', 260)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPreset(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'fontFamily', 'fontSize', 'bold', 'uppercase',
+          'textColor', 'highlightColor', 'outlineColor',
+          'outlineWidth', 'boxOpacity', 'position', 'maxWordsPerLine',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'fontFamily', 'fontSize', 'bold', 'uppercase',
+          'textColor', 'highlightColor', 'outlineColor',
+          'outlineWidth', 'boxOpacity', 'position', 'maxWordsPerLine',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.fontFamily is string && data.fontFamily.size() >= 1 && data.fontFamily.size() <= 80
+        && data.fontSize is int && data.fontSize >= 20 && data.fontSize <= 120
+        && data.bold is bool
+        && data.uppercase is bool
+        && isHexColor(data.textColor)
+        && isHexColor(data.highlightColor)
+        && isHexColor(data.outlineColor)
+        && (data.outlineWidth is int || data.outlineWidth is float) && data.outlineWidth >= 0 && data.outlineWidth <= 12
+        && (data.boxOpacity is int || data.boxOpacity is float) && data.boxOpacity >= 0 && data.boxOpacity <= 1
+        && data.position in ['lower', 'center', 'upper']
+        && data.maxWordsPerLine is int && data.maxWordsPerLine >= 1 && data.maxWordsPerLine <= 12
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRenderJob(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'projectId', 'clipId', 'clipTitle',
+          'targetLanguageName', 'framingMode',
+          'status', 'progress', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'projectId', 'clipId', 'clipTitle',
+          'targetLanguageName', 'framingMode',
+          'status', 'progress', 'serverJobId',
+          'outputFilename', 'fileSizeBytes', 'duration', 'errorMessage',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.projectId)
+        && isValidId(data.clipId)
+        && data.clipTitle is string && data.clipTitle.size() >= 1 && data.clipTitle.size() <= 160
+        && data.targetLanguageName is string && data.targetLanguageName.size() >= 1 && data.targetLanguageName.size() <= 80
+        && data.framingMode in ['center', 'blur_bg', 'pan']
+        && data.status in ['queued', 'rendering', 'completed', 'failed']
+        && (data.progress is int || data.progress is float) && data.progress >= 0 && data.progress <= 100
+        && isOptionalString(data, 'serverJobId', 128)
+        && isOptionalString(data, 'outputFilename', 260)
+        && (!('fileSizeBytes' in data) || (data.fileSizeBytes is int && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 2147483647))
+        && isOptionalNumber(data, 'duration', 0, 600)
+        && isOptionalString(data, 'errorMessage', 1000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Projects ---
+    match /users/{userId}/projects/{projectId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(projectId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(projectId)
+        && isValidProject(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(projectId)
+        && isValidProject(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Edit details or attach local media handle
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'thumbnailUrl', 'durationSec', 'width', 'height',
+            'mediaId', 'summary', 'clipCount', 'status', 'errorMessage',
+            'targetLanguageCode', 'targetLanguageName', 'sourceLanguageCode',
+            'sourceLanguageName', 'transcriptText', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(projectId) && existing().ownerId == request.auth.uid;
+
+      // --- Clips Subcollection (Master Gate checks parent project exists & owned) ---
+      match /clips/{clipId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(projectId) && isValidId(clipId) && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedOwner(userId) && isValidId(projectId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(projectId)
+          && isValidId(clipId)
+          && isValidClip(incoming(), userId, projectId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/projects/$(projectId));
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(projectId)
+          && isValidId(clipId)
+          && isValidClip(incoming(), userId, projectId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().projectId == existing().projectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Edit clip trim, framing, captions, style, or publish metadata
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'hookLine', 'hookCategory', 'rationale',
+              'startTime', 'endTime', 'duration',
+              'framingMode', 'panX', 'captionMode',
+              'translatedLanguageCode', 'translatedLanguageName',
+              'presetId', 'styleSnapshot', 'cues',
+              'description', 'hashtags', 'updatedAt'
+            ])
+            ||
+            // Action: Update render status & output reference
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'renderStatus', 'latestRenderJobId', 'latestRenderFile', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(projectId) && isValidId(clipId) && existing().ownerId == request.auth.uid;
+      }
+    }
+
+    // --- Caption Presets ---
+    match /users/{userId}/presets/{presetId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(presetId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(presetId)
+        && isValidPreset(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(presetId)
+        && isValidPreset(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'fontFamily', 'fontSize', 'bold', 'uppercase',
+          'textColor', 'highlightColor', 'outlineColor',
+          'outlineWidth', 'boxOpacity', 'position', 'maxWordsPerLine',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(presetId) && existing().ownerId == request.auth.uid;
+    }
+
+    // --- Render Jobs ---
+    match /users/{userId}/renderJobs/{jobId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(jobId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(jobId)
+        && isValidRenderJob(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(userId)/projects/$(incoming().projectId));
+
+      // Terminal state lock: once completed, renderJob records cannot be altered (only deleted or re-created).
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(jobId)
+        && isValidRenderJob(incoming(), userId)
+        && existing().status != 'completed'
+        && incoming().ownerId == existing().ownerId
+        && incoming().projectId == existing().projectId
+        && incoming().clipId == existing().clipId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'progress', 'serverJobId', 'outputFilename',
+          'fileSizeBytes', 'duration', 'errorMessage', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(jobId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

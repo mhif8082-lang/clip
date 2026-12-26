@@ -1,0 +1,6 @@
+{
+  "name": "ClipForge",
+  "description": "Multilingual automated YouTube and video clipping studio that detects high-retention moments, translates captions, and renders vertical 9:16 MP4 clips with burned-in subtitles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,132 @@
+import type { CaptionPreset, CaptionStyle } from '../types';
+
+export const LIMITS = {
+  TITLE_MAX: 200,
+  CLIP_TITLE_MAX: 160,
+  SOURCE_REF_MAX: 1000,
+  CHANNEL_MAX: 160,
+  THUMBNAIL_MAX: 150000,
+  SUMMARY_MAX: 2000,
+  DESC_MAX: 2000,
+  HOOK_LINE_MAX: 300,
+  RATIONALE_MAX: 1000,
+  TRANSCRIPT_MAX: 250000,
+  ERROR_MAX: 1000,
+  LANG_CODE_MAX: 16,
+  LANG_NAME_MAX: 80,
+  PRESET_NAME_MAX: 80,
+  MAX_CUES: 250,
+  MAX_HASHTAGS: 20,
+  ID_PATTERN: /^[a-zA-Z0-9_-]+$/,
+  HEX_PATTERN: /^#[0-9A-Fa-f]{6}$/,
+} as const;
+
+export const TARGET_LANGUAGES = [
+  { code: 'original', name: 'Original (No Translation)' },
+  { code: 'en', name: 'English' },
+  { code: 'es', name: 'Spanish' },
+  { code: 'fr', name: 'French' },
+  { code: 'de', name: 'German' },
+  { code: 'pt', name: 'Portuguese' },
+  { code: 'hi', name: 'Hindi' },
+  { code: 'ja', name: 'Japanese' },
+  { code: 'ko', name: 'Korean' },
+  { code: 'zh', name: 'Mandarin Chinese' },
+  { code: 'ar', name: 'Arabic' },
+  { code: 'id', name: 'Indonesian' },
+  { code: 'tr', name: 'Turkish' },
+  { code: 'it', name: 'Italian' },
+  { code: 'ru', name: 'Russian' },
+  { code: 'vi', name: 'Vietnamese' },
+  { code: 'ur', name: 'Urdu' },
+  { code: 'bn', name: 'Bengali' },
+  { code: 'th', name: 'Thai' },
+] as const;
+
+export const CLIP_LENGTH_OPTIONS = [
+  { id: 'short', label: '15–30s', minSec: 15, maxSec: 30 },
+  { id: 'standard', label: '30–60s', minSec: 30, maxSec: 60 },
+  { id: 'extended', label: '60–90s', minSec: 60, maxSec: 90 },
+] as const;
+
+export const FONT_OPTIONS = [
+  'Plus Jakarta Sans',
+  'DM Sans',
+  'DejaVu Sans',
+  'Noto Sans',
+  'Liberation Sans',
+] as const;
+
+export const DEFAULT_STYLE: CaptionStyle = {
+  fontFamily: 'DejaVu Sans',
+  fontSize: 56,
+  bold: true,
+  uppercase: false,
+  textColor: '#FFFFFF',
+  highlightColor: '#F59E0B',
+  outlineColor: '#000000',
+  outlineWidth: 4,
+  boxOpacity: 0.45,
+  position: 'lower',
+  maxWordsPerLine: 5,
+};
+
+export const BUILT_IN_PRESETS: CaptionPreset[] = [
+  {
+    id: 'builtin-broadcast',
+    ownerId: 'system',
+    name: 'Broadcast Crisp',
+    isBuiltIn: true,
+    fontFamily: 'DejaVu Sans',
+    fontSize: 56,
+    bold: true,
+    uppercase: false,
+    textColor: '#FFFFFF',
+    highlightColor: '#F59E0B',
+    outlineColor: '#000000',
+    outlineWidth: 4,
+    boxOpacity: 0.45,
+    position: 'lower',
+    maxWordsPerLine: 5,
+  },
+  {
+    id: 'builtin-bold-impact',
+    ownerId: 'system',
+    name: 'Bold Shorts',
+    isBuiltIn: true,
+    fontFamily: 'DejaVu Sans',
+    fontSize: 64,
+    bold: true,
+    uppercase: true,
+    textColor: '#FFFFFF',
+    highlightColor: '#E04F3E',
+    outlineColor: '#000000',
+    outlineWidth: 5,
+    boxOpacity: 0,
+    position: 'center',
+    maxWordsPerLine: 4,
+  },
+  {
+    id: 'builtin-clean-box',
+    ownerId: 'system',
+    name: 'Editorial Subtitle',
+    isBuiltIn: true,
+    fontFamily: 'DejaVu Sans',
+    fontSize: 48,
+    bold: false,
+    uppercase: false,
+    textColor: '#F3F4F6',
+    highlightColor: '#F3F4F6',
+    outlineColor: '#0C0E12',
+    outlineWidth: 2,
+    boxOpacity: 0.72,
+    position: 'lower',
+    maxWordsPerLine: 7,
+  },
+];
+
+export const STUDIO_IMAGES = {
+  heroBackdrop: '/src/assets/images/studio_hero_backdrop_1798278005390.jpg',
+  podcastPreview: '/src/assets/images/vertical_podcast_preview_1798278005336.jpg',
+  stagePreview: '/src/assets/images/vertical_stage_preview_1798278002722.jpg',
+} as const;

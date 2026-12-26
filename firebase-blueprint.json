@@ -1,0 +1,194 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Project",
+      "description": "A source video clipping project ingested from a YouTube URL or local video upload.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "sourceType": { "type": "string", "enum": ["youtube", "upload"] },
+        "sourceRef": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "channelName": { "type": "string", "maxLength": 160 },
+        "thumbnailUrl": { "type": "string", "maxLength": 150000 },
+        "durationSec": { "type": "number" },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "sourceLanguageCode": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "sourceLanguageName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetLanguageCode": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "targetLanguageName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["draft", "analyzing", "ready", "error"] },
+        "summary": { "type": "string", "maxLength": 2000 },
+        "clipCount": { "type": "integer" },
+        "mediaId": { "type": "string", "maxLength": 128 },
+        "transcriptText": { "type": "string", "maxLength": 250000 },
+        "errorMessage": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "sourceType",
+        "sourceRef",
+        "durationSec",
+        "width",
+        "height",
+        "sourceLanguageCode",
+        "sourceLanguageName",
+        "targetLanguageCode",
+        "targetLanguageName",
+        "status",
+        "summary",
+        "clipCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Clip": {
+      "title": "Clip",
+      "description": "A detected vertical 9:16 clip moment with original and translated timestamped captions.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderIndex": { "type": "integer" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "hookLine": { "type": "string", "maxLength": 300 },
+        "hookCategory": { "type": "string", "enum": ["Story", "Insight", "Contrarian", "How-To", "Highlight"] },
+        "rationale": { "type": "string", "maxLength": 1000 },
+        "startTime": { "type": "number" },
+        "endTime": { "type": "number" },
+        "duration": { "type": "number" },
+        "framingMode": { "type": "string", "enum": ["center", "blur_bg", "pan"] },
+        "panX": { "type": "number" },
+        "captionMode": { "type": "string", "enum": ["translated", "original", "dual"] },
+        "translatedLanguageCode": { "type": "string", "maxLength": 16 },
+        "translatedLanguageName": { "type": "string", "maxLength": 80 },
+        "presetId": { "type": "string", "maxLength": 128 },
+        "styleSnapshot": { "type": "object" },
+        "cues": { "type": "array" },
+        "description": { "type": "string", "maxLength": 2000 },
+        "hashtags": { "type": "array" },
+        "renderStatus": { "type": "string", "enum": ["idle", "queued", "rendering", "completed", "failed"] },
+        "latestRenderJobId": { "type": "string", "maxLength": 128 },
+        "latestRenderFile": { "type": "string", "maxLength": 260 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "projectId",
+        "orderIndex",
+        "title",
+        "hookLine",
+        "hookCategory",
+        "rationale",
+        "startTime",
+        "endTime",
+        "duration",
+        "framingMode",
+        "panX",
+        "captionMode",
+        "cues",
+        "description",
+        "hashtags",
+        "renderStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CaptionPreset": {
+      "title": "CaptionPreset",
+      "description": "Reusable vertical subtitle styling preset applied to clips and ASS burn-in rendering.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "fontFamily": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "fontSize": { "type": "integer" },
+        "bold": { "type": "boolean" },
+        "uppercase": { "type": "boolean" },
+        "textColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "highlightColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "outlineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "outlineWidth": { "type": "number" },
+        "boxOpacity": { "type": "number" },
+        "position": { "type": "string", "enum": ["lower", "center", "upper"] },
+        "maxWordsPerLine": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "fontFamily",
+        "fontSize",
+        "bold",
+        "uppercase",
+        "textColor",
+        "highlightColor",
+        "outlineColor",
+        "outlineWidth",
+        "boxOpacity",
+        "position",
+        "maxWordsPerLine",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RenderJob": {
+      "title": "RenderJob",
+      "description": "Tracks server-side FFmpeg 9:16 video rendering status and output metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clipId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clipTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "targetLanguageName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "framingMode": { "type": "string", "enum": ["center", "blur_bg", "pan"] },
+        "status": { "type": "string", "enum": ["queued", "rendering", "completed", "failed"] },
+        "progress": { "type": "number" },
+        "serverJobId": { "type": "string", "maxLength": 128 },
+        "outputFilename": { "type": "string", "maxLength": 260 },
+        "fileSizeBytes": { "type": "integer" },
+        "duration": { "type": "number" },
+        "errorMessage": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "projectId",
+        "clipId",
+        "clipTitle",
+        "targetLanguageName",
+        "framingMode",
+        "status",
+        "progress",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "User-owned video clipping projects storing metadata, detected source language, target language, and transcript."
+    },
+    "/users/{userId}/projects/{projectId}/clips/{clipId}": {
+      "schema": { "$ref": "#/entities/Clip" },
+      "description": "Subcollection of detected vertical 9:16 clips belonging to a project."
+    },
+    "/users/{userId}/presets/{presetId}": {
+      "schema": { "$ref": "#/entities/CaptionPreset" },
+      "description": "Reusable caption styling presets owned by a user."
+    },
+    "/users/{userId}/renderJobs/{jobId}": {
+      "schema": { "$ref": "#/entities/RenderJob" },
+      "description": "FFmpeg MP4 render queue jobs owned by a user."
+    }
+  }
+}
